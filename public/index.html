@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07060f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="WickSumo" />
+    <meta name="description" content="WickSumo — a hyper-dimensional ball sumo brawler. Knock rivals off the arena, play vs bots or friends." />
+    <title>WickSumo</title>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <canvas id="game" aria-hidden="true"></canvas>
+    <div id="touch-layer" aria-hidden="true"></div>
+
+    <main id="ui">
+      <!-- HOME -->
+      <section id="screen-home" class="screen" data-screen="home">
+        <div class="home-wrap">
+          <div class="home-left">
+            <h1 class="logo" aria-label="WickSumo">
+              <span class="logo-wick">WICK</span><span class="logo-sumo">SUMO</span>
+            </h1>
+            <p class="tagline">Alpha Test for WICK SQUAD ONLY</p>
+            <div class="home-actions">
+              <button class="btn btn-primary btn-xl" data-action="quick">
+                <span class="btn-icon">▶</span>
+                <span><b>Quick Play</b><small>Instant match vs 3 bots</small></span>
+              </button>
+              <div class="btn-row">
+                <button class="btn" data-action="bots"><b>Vs Bots</b><small>Custom match</small></button>
+                <button class="btn" data-action="host"><b>Host Online</b><small>Get a room code</small></button>
+              </div>
+              <form class="join-inline" id="join-form" autocomplete="off">
+                <input id="join-code" class="code-input" maxlength="4" placeholder="CODE" aria-label="Room code" inputmode="text" autocapitalize="characters" spellcheck="false" />
+                <button class="btn btn-accent" type="submit"><b>Join</b></button>
+              </form>
+            </div>
+          </div>
+          <div class="home-right">
+            <button class="profile-card" data-action="char" aria-label="Customize your ball">
+              <canvas class="ball-preview" id="home-ball" width="220" height="220"></canvas>
+              <div class="profile-info">
+                <span class="profile-name" id="home-name">Player</span>
+                <span class="profile-class" id="home-class">Balanced</span>
+                <span class="profile-edit">Customize ✎</span>
+              </div>
+            </button>
+            <div class="icon-row">
+              <button class="icon-btn" data-action="howto" title="How to play" aria-label="How to play">?</button>
+              <button class="icon-btn" data-action="settings" title="Settings" aria-label="Settings">⚙</button>
+              <button class="icon-btn" data-action="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHARACTER SELECT -->
+      <section id="screen-char" class="screen" data-screen="char">
+        <header class="screen-head">
+          <button class="btn btn-ghost back" data-action="char-back">‹ Back</button>
+          <h2>Choose your ball</h2>
+          <button class="btn btn-primary" data-action="char-done"><b>Done</b></button>
+        </header>
+        <div class="char-wrap">
+          <div class="char-stage panel">
+            <canvas class="ball-preview" id="char-ball" width="320" height="320"></canvas>
+            <input id="char-name" class="name-input" maxlength="12" placeholder="Your name" aria-label="Your name" spellcheck="false" autocomplete="off" />
+          </div>
+          <div class="char-config panel">
+            <div class="field">
+              <div class="color-heading">
+                <label>Color</label>
+                <div class="custom-color" id="custom-color-wrap">
+                  <span class="custom-color-wheel" aria-hidden="true">+</span>
+                  <span aria-hidden="true">Custom</span>
+                  <input id="custom-color" type="color" value="#22e5ff" aria-label="Choose a custom ball color" title="Choose a custom ball color" />
+                </div>
+              </div>
+              <div class="swatches" id="swatches"></div>
+            </div>
+            <div class="field">
+              <label>Weight class <span id="weight-name" class="accent">Balanced</span></label>
+              <div class="weight-scale">
+                <span class="scale-end">Light<br /><small>fast</small></span>
+                <input type="range" id="weight" min="0" max="6" step="1" value="3" aria-label="Weight class" />
+                <span class="scale-end">Heavy<br /><small>strong</small></span>
+              </div>
+              <div class="stats" id="stats"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOBBY (local & online) -->
+      <section id="screen-lobby" class="screen" data-screen="lobby">
+        <header class="screen-head">
+          <button class="btn btn-ghost back" data-action="lobby-leave">‹ Leave</button>
+          <div class="room-code" id="room-code-wrap">
+            <span class="room-label">Room</span>
+            <span class="room-code-value" id="room-code">----</span>
+            <button class="btn btn-small" data-action="share">Share</button>
+          </div>
+          <h2 id="lobby-title">Vs Bots</h2>
+          <div class="lobby-cta">
+            <button class="btn btn-accent" data-action="ready" id="btn-ready"><b>Ready</b></button>
+            <button class="btn btn-primary" data-action="start" id="btn-start"><b>Start ▶</b></button>
+          </div>
+        </header>
+        <div class="lobby-wrap">
+          <div class="panel lobby-players">
+            <div class="panel-title">Players <span id="player-count" class="muted">0/6</span></div>
+            <ul id="player-list" class="player-list"></ul>
+            <div class="add-bot" id="add-bot">
+              <span class="muted">Add bot</span>
+              <button class="btn btn-small" data-bot="easy">Easy</button>
+              <button class="btn btn-small" data-bot="medium">Medium</button>
+              <button class="btn btn-small" data-bot="hard">Hard</button>
+            </div>
+          </div>
+          <div class="panel lobby-settings">
+            <div class="panel-title">Match settings <span id="host-note" class="muted"></span></div>
+            <div id="settings-form" class="settings-form"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="screen-results" class="screen" data-screen="results">
+        <div class="results-wrap">
+          <div class="results-hero">
+            <canvas class="ball-preview" id="winner-ball" width="260" height="260"></canvas>
+            <div class="results-title" id="results-title">Victory</div>
+            <div class="results-sub" id="results-sub"></div>
+          </div>
+          <div class="panel results-table-wrap">
+            <table class="results-table" id="results-table"></table>
+            <div class="results-actions">
+              <button class="btn btn-ghost" data-action="home"><b>Home</b></button>
+              <button class="btn" data-action="to-lobby" id="btn-to-lobby"><b>Lobby</b></button>
+              <button class="btn btn-primary" data-action="rematch" id="btn-rematch"><b>Rematch ↻</b></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HUD -->
+      <section id="hud" class="hud" aria-live="polite">
+        <div class="hud-top">
+          <button class="hud-btn" data-action="pause" aria-label="Menu">☰</button>
+          <div class="chips" id="chips"></div>
+          <div class="hud-right">
+            <span class="ping" id="ping"></span>
+            <button class="hud-btn" data-action="emote" id="btn-emote" aria-label="Emotes">☺</button>
+          </div>
+        </div>
+        <div class="emote-bar" id="emote-bar">
+          <button data-emote="gg">GG</button><button data-emote="wow">WOW</button><button data-emote="lol">LOL</button><button data-emote="rip">RIP</button><button data-emote="yaga">🖉</button><button data-emote="hi">👋</button>
+        </div>
+        <div class="banner" id="banner"></div>
+        <div class="countdown" id="countdown"></div>
+        <div class="killfeed" id="killfeed"></div>
+        <div class="spectate" id="spectate">
+          <span id="spectate-text">Eliminated</span>
+          <button class="btn btn-small" data-action="ffwd" id="btn-ffwd">Skip to results ▸▸</button>
+        </div>
+        <div class="joystick" id="joystick"><div class="joy-knob" id="joy-knob"></div></div>
+        <div class="action-btns" id="action-btns">
+          <button class="act-btn act-dodge" id="dodge-button" aria-label="Dodge — instant sidestep">
+            <i class="act-cd"></i>
+            <span class="act-label">DODGE</span>
+            <span class="act-key" id="dodge-key">Q</span>
+          </button>
+          <button class="act-btn act-dash" id="dash-button" aria-label="Dash — hold to charge, release to launch">
+            <i class="act-cd"></i>
+            <i class="act-charge"></i>
+            <span class="act-label">DASH</span>
+            <span class="act-key" id="dash-key">Shift</span>
+          </button>
+        </div>
+        <div class="touch-tip touch-tip-dodge" id="dodge-tip" aria-hidden="true">
+          <span><b>DODGE</b><small>Tap upper-right to sidestep</small></span>
+        </div>
+        <div class="touch-tip touch-tip-dash" id="dash-tip" aria-hidden="true">
+          <span><b>DASH</b><small>Tap lower-right to dash<br />Hold to charge, release to launch</small></span>
+        </div>
+        <button class="by-button" id="by-button" aria-label="Baba Yaga — hold to aim, release to fire">
+          <svg viewBox="0 0 100 100" class="by-ring"><polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" /></svg>
+          <span class="by-label">BABA<br />YAGA</span>
+          <span class="by-hint" id="by-hint">Hold</span>
+        </button>
+        <div class="controls-hint" id="controls-hint"></div>
+      </section>
+
+      <!-- PAUSE -->
+      <div class="overlay" id="pause">
+        <div class="panel modal">
+          <h2>Paused</h2>
+          <div class="modal-actions">
+            <button class="btn btn-primary" data-action="resume"><b>Resume</b></button>
+            <button class="btn" data-action="restart" id="btn-restart"><b>Restart</b></button>
+            <button class="btn" data-action="settings"><b>Settings</b></button>
+            <button class="btn btn-danger" data-action="quit"><b>Quit match</b></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="overlay" id="settings">
+        <div class="panel modal">
+          <h2>Settings</h2>
+          <div class="prefs">
+            <label class="pref"><span>Sound effects</span><input type="range" id="pref-sfx" min="0" max="1" step="0.01" /></label>
+            <label class="pref"><span>Music</span><input type="range" id="pref-music" min="0" max="1" step="0.01" /></label>
+            <label class="pref"><span>Haptics</span><input type="checkbox" id="pref-haptics" class="toggle" /></label>
+            <label class="pref"><span>Graphics</span>
+              <select id="pref-quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low (battery)</option></select>
+            </label>
+            <label class="pref"><span>Show FPS</span><input type="checkbox" id="pref-fps" class="toggle" /></label>
+          </div>
+          <div class="modal-actions"><button class="btn btn-primary" data-action="close-settings"><b>Done</b></button></div>
+        </div>
+      </div>
+
+      <!-- HOW TO PLAY -->
+      <div class="overlay" id="howto">
+        <div class="panel modal modal-wide">
+          <h2>How to play</h2>
+          <div class="howto-grid">
+            <div><b>Goal</b><p>Bump everyone off the arena. Last ball rolling wins. Run out of lives and you're out.</p></div>
+            <div><b>Move</b><p><span class="kbd">Touch</span> drag on the left 65% of the screen for a joystick. The right side is reserved for Dash and Dodge. <span class="kbd">PC</span> steer with the mouse, or WASD / arrows. Gamepads work too.</p></div>
+            <div><b class="cyan">Dash</b><p>Tap for a quick boost (after a 200ms delay), or <b>hold</b> to charge: you freeze in place, a faint line shows everyone where you'll launch, and your outline fills in as the charge builds, then glows at full charge. The longer you hold the harder you hit and the further you go (about 150% after 1s, 300% when full, by default, with a full charge going about 6× as far). Release to launch. You can swing your aim while charging, but slowly, so a charge can be dodged. Getting hit cancels a held charge. <span class="kbd">Touch</span> tap or hold the lower half of the rightmost 35% of the screen. <span class="kbd">Shift</span> / <span class="kbd">J</span> · pad <span class="kbd">X</span> / <span class="kbd">RB</span> · or hold the on-screen button on PC.</p></div>
+            <div><b class="cyan">Dodge</b><p>Instantly stops your momentum and steps aside, in the direction you're steering (or sideways if you aren't). It's quick enough to slip a dash, but a dodge carries no momentum, so it can't be used to ram. <span class="kbd">Touch</span> tap the upper half of the rightmost 35% of the screen. <span class="kbd">Q</span> / <span class="kbd">K</span> · pad <span class="kbd">B</span> / <span class="kbd">LB</span> · or the on-screen button on PC.</p></div>
+            <div><b>Damage %</b><p>Getting hit raises your %. Higher % means you fly further. Only the player who rams deals damage; head-on clashes just bounce. Standing near the middle of the floor slowly lowers your damage, while hugging the edge raises it.</p></div>
+            <div><b>Weight</b><p>Light balls are fast and nimble. Heavy balls are slow, but they hit hard and are tough to move.</p></div>
+            <div><b class="gold">Baba Yaga</b><p>A rare golden power-up. Hold the button (or <span class="kbd">Space</span>) to aim and release to fire. You transform into a bullet and fly in a straight line at 3x speed. Hit someone and they're launched with 2.5x the force of a fully charged Dash. Miss and you'll skid to a stop at the edge instead of falling off.</p></div>
+            <div><b>Arenas</b><p><i>Classic</i> shrinks from the edges. <i>Hole</i> opens a hole in the middle. <i>Hex</i> tiles crumble under your weight and grow back later.</p></div>
+            <div><b>Respawn</b><p>Lost a life? You roll back in from the edge, or with <i>Drop in</i> you fall from above. Steer while the circle closes in, and your landing shockwave knocks nearby players back.</p></div>
+          </div>
+          <div class="modal-actions"><button class="btn btn-primary" data-action="close-howto"><b>Got it</b></button></div>
+        </div>
+      </div>
+
+      <!-- CONNECTING -->
+      <div class="overlay" id="connecting">
+        <div class="panel modal">
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="connecting-text">Connecting…</p>
+          <div class="modal-actions"><button class="btn btn-ghost" data-action="cancel-connect"><b>Cancel</b></button></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+      <div class="fps" id="fps"></div>
+    </main>
+
+    <div id="rotate" class="rotate">
+      <div class="rotate-phone"></div>
+      <p>Rotate your device</p>
+      <small>WickSumo plays in landscape</small>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

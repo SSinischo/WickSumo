@@ -1,0 +1,12 @@
+// Amplify Gen 3 build settings (app "sumo"). The game client is plain
+// HTML/CSS/JS, so there is nothing to install or build: Amplify publishes
+// the public/ folder as it is. Bot matches run in the browser; online rooms
+// need the Node server (see README, "Deploying"), which Amplify does not run.
+{
+  "name": "sumo",
+  "deploy": {
+    "install": "true",
+    "build": "true",
+    "output_directory": "public"
+  }
+}

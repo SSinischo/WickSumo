@@ -1,0 +1,25 @@
+{
+  "name": "wicksumo",
+  "version": "1.0.0",
+  "description": "WickSumo - a modern, mobile-first ball-sumo party brawler with bots and online lobbies.",
+  "type": "module",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/",
+    "sim": "node sim/balance.js",
+    "sim:ladder": "node sim/balance.js --mode ladder",
+    "sim:weights": "node sim/balance.js --mode weights",
+    "sim:modes": "node sim/balance.js --mode modes",
+    "sim:duels": "node sim/balance.js --mode duels",
+    "sim:autobal": "node sim/balance.js --mode autobal",
+    "sim:tune": "node sim/tune.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.22.1"
+  }
+}

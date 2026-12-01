@@ -1,0 +1,14 @@
+{
+  "name": "WickSumo",
+  "short_name": "WickSumo",
+  "description": "Hyper-dimensional ball sumo. Knock rivals off the arena.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07060f",
+  "theme_color": "#07060f",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
