@@ -110,18 +110,39 @@ Dash speed and damage are shown on a player-facing scale. Internally the setting
 
 ### Deploying
 
-The client is fully static (`public/`), so it can be hosted anywhere for bot play. It is published by AWS Amplify (app `sumo`): every push to `main` deploys `public/` as it is, with no build step (see `amplify.jsonc`).
+The client is fully static (`public/`), so it can be hosted anywhere for bot play. It is published by AWS Amplify (app `sumo`) at **https://sumo.sinischo.com**: every push to `main` deploys `public/` as it is, with no build step (see `amplify.jsonc`).
 
 Online play needs the Node server, which also serves the client:
 
 ```bash
 docker build -t wicksumo .
-docker run -p 3000:3000 wicksumo
+docker run -p 3000:3000 -e ALLOWED_ORIGINS=https://sumo.sinischo.com wicksumo
 ```
 
-Any Node host that supports WebSockets works (Render, Fly.io, Railway, a VPS…). Behind HTTPS the client automatically uses `wss://`. `/healthz` reports room and player counts.
+Any Node host that supports WebSockets works (Render, Fly.io, Railway, a VPS…). Run **exactly one** instance: rooms live in that server's memory. Behind HTTPS the client automatically uses `wss://`. `/healthz` reports room and player counts.
 
-The client looks for its server when it loads (`public/js/online.js`). Served by the Node server, it finds it automatically. On a static host such as Amplify there is none, so "Host Online" reads "Not available here" and Join explains that online play is unavailable. To switch online play on for the static copy, deploy the server and set `SERVER_URL` in `public/js/online.js` to its address (for example `wss://wicksumo.example.com/ws`).
+| Server setting (environment variable) | Meaning |
+| --- | --- |
+| `PORT` | Port to listen on (default 3000; most hosts set it for you) |
+| `ALLOWED_ORIGINS` | Comma-separated sites whose pages may open game connections, e.g. `https://sumo.sinischo.com`. The page the server serves itself is always allowed. Empty = any site. |
+
+The client looks for its server when it loads (`public/js/online.js`). Served by the Node server, it finds it automatically. On a static host it uses `SERVER_URL` from that file, after checking the server's `/healthz` (which also wakes a sleeping free-plan server). With no `SERVER_URL`, or a server that doesn't answer, "Host Online" reads "Unavailable right now" and Join explains that online play is unavailable.
+
+### Turning on online play
+
+`render.yaml` is ready for [Render](https://render.com) (free plan, WebSockets, redeploys on every push):
+
+1. On Render, sign in with GitHub, then **New → Blueprint** and pick this repository. Render reads `render.yaml`, builds the `Dockerfile` and starts one server.
+2. When it is live, open `https://<service>.onrender.com/healthz`. It should show `{"ok":true,…}`. (`https://<service>.onrender.com` also plays the full game, online rooms included.)
+3. In `public/js/online.js`, set `SERVER_URL = 'wss://<service>.onrender.com/ws'`, commit and push. Amplify redeploys sumo.sinischo.com with online play on.
+4. Test: open sumo.sinischo.com, **Host Online**, and join the room code from a second device.
+
+Good to know:
+
+- The free plan sleeps after about 15 minutes without traffic. The first visitor after that waits up to about a minute while it wakes (the game shows "Creating room…" meanwhile). A paid plan stays awake.
+- Every push to `main` redeploys the server too, which ends any rooms in progress.
+- Optional: a custom address such as `play.sinischo.com` for the server (add it in Render, then a CNAME in Route 53) and use it in `SERVER_URL`.
+- If the game is ever served from another site, add that site to `ALLOWED_ORIGINS` (in `render.yaml` or the Render dashboard).
 
 ## Bots
 

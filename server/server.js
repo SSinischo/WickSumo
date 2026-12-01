@@ -24,13 +24,34 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function createServer({ log = console.log } = {}) {
+/** Parses ALLOWED_ORIGINS: a comma-separated list such as 'https://sumo.amplify.app,https://www.sinischo.com'. */
+export function parseOrigins(value) {
+  return String(value || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
+}
+
+/**
+ * Which pages may open a game connection. The page this server serves itself is
+ * always allowed. With no list, any site may connect; with one, only those sites
+ * (so other websites cannot run their copy of the game on this server).
+ */
+export function originAllowed(origin, host, allowed) {
+  if (!allowed.length || !origin) return true; // no list, or not a browser (tests, curl)
+  try {
+    if (new URL(origin).host === host) return true;
+  } catch {
+    return false;
+  }
+  return allowed.includes(origin);
+}
+
+export function createServer({ log = console.log, allowedOrigins = parseOrigins(process.env.ALLOWED_ORIGINS) } = {}) {
   const rooms = new RoomManager({ log });
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/healthz') {
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      // Readable from any site: the game on a static host checks it before offering online play.
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
       return res.end(JSON.stringify({ ok: true, ...rooms.stats() }));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -72,7 +93,12 @@ export function createServer({ log = console.log } = {}) {
     });
   });
 
-  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    maxPayload: 8 * 1024,
+    verifyClient: ({ origin, req }) => originAllowed(origin, req.headers.host, allowedOrigins),
+  });
   wss.on('connection', (ws) => rooms.handleConnection(ws));
   const hb = setInterval(() => rooms.heartbeat(wss), 15000);
   wss.on('close', () => clearInterval(hb));
@@ -97,7 +123,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.on('error', onError);
   wss.on('error', onError);
   server.listen(PORT, HOST, () => {
+    const allowed = parseOrigins(process.env.ALLOWED_ORIGINS);
     console.log(`\n  WickSumo is running!`);
+    console.log(`  Accepting players from: ${allowed.length ? ['this server', ...allowed].join(', ') : 'any site'}`);
     console.log(`  Local:   http://localhost:${PORT}`);
     for (const ip of lanAddresses()) console.log(`  Network: http://${ip}:${PORT}`);
     console.log('');

@@ -399,7 +399,7 @@ async function goOnline(action, code) {
   if (!server) {
     overlay('connecting', false);
     app.mode = null;
-    toast('Online play isn’t available here yet. Try Vs Bots!', true, 4500);
+    toast('Online play isn’t available right now. Try Vs Bots!', true, 4500);
     return;
   }
   const net = ensureNet();
@@ -1003,7 +1003,7 @@ requestAnimationFrame(frame);
 
 findServer().then((server) => {
   const hint = $('[data-action="host"] small');
-  if (!server && hint) hint.textContent = 'Not available here';
+  if (!server && hint) hint.textContent = 'Unavailable right now';
 });
 
 const params = new URLSearchParams(location.search);

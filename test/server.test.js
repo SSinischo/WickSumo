@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { createServer } from '../server/server.js';
+import { createServer, parseOrigins, originAllowed } from '../server/server.js';
 
 let srv;
 let url;
@@ -374,5 +374,38 @@ test('promoted spectators keep their custom color when it is available', async (
     if (second) second.close();
     if (first) first.close();
     host.close();
+  }
+});
+
+test('healthz can be read from other sites', async () => {
+  const base = url.replace('ws://', 'http://').replace(/\/ws$/, '');
+  const res = await fetch(base + '/healthz');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+});
+
+test('ALLOWED_ORIGINS limits which sites can open a game connection', async () => {
+  assert.deepEqual(parseOrigins(' https://a.example/, https://b.example ,'), ['https://a.example', 'https://b.example']);
+  assert.equal(originAllowed('https://evil.example', 'game.example', []), true, 'no list: anyone');
+  assert.equal(originAllowed('https://a.example', 'game.example', ['https://a.example']), true);
+  assert.equal(originAllowed('https://evil.example', 'game.example', ['https://a.example']), false);
+  assert.equal(originAllowed('https://game.example', 'game.example', ['https://a.example']), true, 'own page');
+  assert.equal(originAllowed(undefined, 'game.example', ['https://a.example']), true, 'non-browser client');
+
+  const s = createServer({ log: () => {}, allowedOrigins: ['https://a.example'] });
+  await new Promise((r) => s.server.listen(0, '127.0.0.1', r));
+  const wsUrl = `ws://127.0.0.1:${s.server.address().port}/ws`;
+  const attempt = (origin) => new Promise((resolve) => {
+    const ws = new WebSocket(wsUrl, { origin });
+    ws.on('open', () => { ws.close(); resolve('open'); });
+    ws.on('unexpected-response', (_req, res) => resolve(res.statusCode));
+    ws.on('error', () => resolve('error'));
+  });
+  try {
+    assert.equal(await attempt('https://a.example'), 'open');
+    assert.equal(await attempt('https://evil.example'), 401);
+  } finally {
+    for (const c of s.wss.clients) c.terminate();
+    await new Promise((r) => s.wss.close(r));
+    await new Promise((r) => s.server.close(r));
   }
 });

@@ -1,0 +1,19 @@
+# Render Blueprint for the WickSumo multiplayer server (online rooms).
+# The game itself is published separately by Amplify at https://sumo.sinischo.com;
+# this service only runs server/server.js from the Dockerfile.
+# Set up: Render dashboard -> New -> Blueprint -> pick this repository.
+# See README, "Turning on online play".
+services:
+  - type: web
+    name: wicksumo
+    runtime: docker
+    plan: free          # sleeps when idle; a paid plan stays awake
+    region: ohio        # close to the Amplify app (us-east-2)
+    numInstances: 1     # rooms live in memory, so there must be exactly one server
+    healthCheckPath: /healthz
+    autoDeploy: true    # redeploys on every push to the connected branch
+    envVars:
+      # Sites allowed to open game connections (comma-separated). The page the
+      # server serves itself is always allowed.
+      - key: ALLOWED_ORIGINS
+        value: https://sumo.sinischo.com,https://sumo.amplify.app
